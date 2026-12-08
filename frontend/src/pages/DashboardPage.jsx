@@ -5,6 +5,8 @@ import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import { Avatar } from '../components/Avatar';
 import { ProfileModal } from '../components/ProfileModal';
+import { CreateGroupModal } from '../components/CreateGroupModal';
+import { GroupInfoModal } from '../components/GroupInfoModal';
 import { Sidebar } from '../components/Sidebar';
 import { ChatWindow } from '../components/ChatWindow';
 
@@ -14,6 +16,8 @@ export function DashboardPage() {
   const [conversations, setConversations] = useState([]);
   const [activeConversationId, setActiveConversationId] = useState(null);
   const [showProfile, setShowProfile] = useState(false);
+  const [showCreateGroup, setShowCreateGroup] = useState(false);
+  const [groupInfoId, setGroupInfoId] = useState(null);
 
   const fetchConversations = useCallback(async () => {
     try {
@@ -68,6 +72,16 @@ export function DashboardPage() {
       });
     }
 
+    function handleGroupUpdated() {
+      fetchConversations();
+    }
+
+    function handleGroupRemoved({ groupId }) {
+      setConversations((prev) => prev.filter((c) => c.id !== groupId));
+      setActiveConversationId((prev) => (prev === groupId ? null : prev));
+      setGroupInfoId((prev) => (prev === groupId ? null : prev));
+    }
+
     function handleUserStatus({ userId, is_online, last_seen }) {
       setConversations((prev) =>
         prev.map((c) =>
@@ -80,11 +94,17 @@ export function DashboardPage() {
 
     socket.on('new_message', handleNewMessage);
     socket.on('conversation_created', handleConversationCreated);
+    socket.on('group_created', handleConversationCreated);
+    socket.on('group_updated', handleGroupUpdated);
+    socket.on('group_removed', handleGroupRemoved);
     socket.on('user_status_changed', handleUserStatus);
 
     return () => {
       socket.off('new_message', handleNewMessage);
       socket.off('conversation_created', handleConversationCreated);
+      socket.off('group_created', handleConversationCreated);
+      socket.off('group_updated', handleGroupUpdated);
+      socket.off('group_removed', handleGroupRemoved);
       socket.off('user_status_changed', handleUserStatus);
     };
   }, [socket, fetchConversations]);
@@ -100,6 +120,19 @@ export function DashboardPage() {
       return exists ? prev : [conv, ...prev];
     });
     setActiveConversationId(conv.id);
+  }
+
+  function handleGroupCreated(group) {
+    setConversations((prev) => {
+      const exists = prev.some((c) => c.id === group.id);
+      return exists ? prev : [group, ...prev];
+    });
+    setActiveConversationId(group.id);
+  }
+
+  function handleLeftGroup(groupId) {
+    setConversations((prev) => prev.filter((c) => c.id !== groupId));
+    setActiveConversationId((prev) => (prev === groupId ? null : prev));
   }
 
   const activeConversation =
@@ -135,11 +168,31 @@ export function DashboardPage() {
           activeConversationId={activeConversationId}
           onSelectConversation={setActiveConversationId}
           onStartDirectChat={handleStartDirectChat}
+          onOpenCreateGroup={() => setShowCreateGroup(true)}
         />
-        <ChatWindow conversation={activeConversation} />
+        <ChatWindow
+          conversation={activeConversation}
+          onOpenGroupInfo={(id) => setGroupInfoId(id)}
+        />
       </main>
 
       {showProfile && <ProfileModal onClose={() => setShowProfile(false)} />}
+
+      {showCreateGroup && (
+        <CreateGroupModal
+          onClose={() => setShowCreateGroup(false)}
+          onGroupCreated={handleGroupCreated}
+        />
+      )}
+
+      {groupInfoId && (
+        <GroupInfoModal
+          groupId={groupInfoId}
+          onClose={() => setGroupInfoId(null)}
+          onGroupUpdated={fetchConversations}
+          onLeftGroup={handleLeftGroup}
+        />
+      )}
     </div>
   );
 }

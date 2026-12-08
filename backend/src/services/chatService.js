@@ -67,16 +67,32 @@ async function getConversationSummaryForUser(conversationId, userId) {
   return rows[0] || null;
 }
 
-async function createAndBroadcastMessage({ io, conversationId, senderId, content, messageType = 'text' }) {
+async function createAndBroadcastMessage({
+  io,
+  conversationId,
+  senderId,
+  content,
+  messageType = 'text',
+}) {
   const trimmed = (content || '').trim();
   if (!trimmed) {
     throw Object.assign(new Error('Message content cannot be empty.'), { status: 400 });
   }
 
+  const convRes = await db.query('SELECT id, type FROM conversations WHERE id = $1', [
+    conversationId,
+  ]);
+  if (convRes.rows.length === 0) {
+    throw Object.assign(new Error('Conversation not found.'), { status: 404 });
+  }
+  const convType = convRes.rows[0].type;
+
   if (messageType !== 'system') {
     const membership = await isConversationParticipant(conversationId, senderId);
     if (!membership) {
-      throw Object.assign(new Error('You are not a participant in this conversation.'), { status: 403 });
+      throw Object.assign(new Error('You are not a participant in this conversation.'), {
+        status: 403,
+      });
     }
   }
 
@@ -111,9 +127,14 @@ async function createAndBroadcastMessage({ io, conversationId, senderId, content
   };
 
   if (io) {
-    const participantIds = await getConversationParticipantIds(conversationId);
-    for (const participantId of participantIds) {
-      io.to(`user:${participantId}`).emit('new_message', enrichedMessage);
+    if (convType === 'group') {
+      // Broadcast to everyone currently joined to this group's Socket.IO room
+      io.to(`group:${conversationId}`).emit('new_message', enrichedMessage);
+    } else {
+      const participantIds = await getConversationParticipantIds(conversationId);
+      for (const participantId of participantIds) {
+        io.to(`user:${participantId}`).emit('new_message', enrichedMessage);
+      }
     }
   }
 

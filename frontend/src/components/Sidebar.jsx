@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Search, UserPlus, MessageSquare, Users } from 'lucide-react';
+import { Search, UserPlus, MessageSquare, Users, PlusCircle } from 'lucide-react';
 import { Avatar } from './Avatar';
 import { UserDirectory } from './UserDirectory';
 import { formatConversationTime } from '../utils/formatTime';
@@ -10,6 +10,7 @@ export function Sidebar({
   activeConversationId,
   onSelectConversation,
   onStartDirectChat,
+  onOpenCreateGroup,
 }) {
   const { user } = useAuth();
   const [tab, setTab] = useState('chats');
@@ -44,6 +45,13 @@ export function Sidebar({
         </button>
       </div>
 
+      <div className="sidebar-group-cta">
+        <button className="btn-secondary full-width" onClick={onOpenCreateGroup}>
+          <PlusCircle size={15} />
+          <span>New Group Chat</span>
+        </button>
+      </div>
+
       {tab === 'users' ? (
         <div className="sidebar-directory-wrap">
           <UserDirectory onSelectUser={handlePickUser} />
@@ -57,7 +65,7 @@ export function Sidebar({
                 type="text"
                 value={filterText}
                 onChange={(e) => setFilterText(e.target.value)}
-                placeholder="Search conversations..."
+                placeholder="Search chats or groups..."
               />
             </div>
           </div>
@@ -107,7 +115,10 @@ export function Sidebar({
                     />
                     <div className="conv-meta">
                       <div className="conv-top-row">
-                        <span className="conv-name">{displayName}</span>
+                        <span className="conv-name">
+                          {displayName}
+                          {!isDirect && <span className="group-tag">Group</span>}
+                        </span>
                         <span className="conv-time">
                           {formatConversationTime(conv.last_message_at || conv.updated_at)}
                         </span>

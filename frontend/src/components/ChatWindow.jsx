@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Send, ArrowUpCircle, MessageCircle } from 'lucide-react';
+import { Send, ArrowUpCircle, MessageCircle, Info } from 'lucide-react';
 import { apiRequest } from '../api/apiClient';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import { Avatar } from './Avatar';
 import { formatMessageTime } from '../utils/formatTime';
 
-export function ChatWindow({ conversation }) {
+export function ChatWindow({ conversation, onOpenGroupInfo }) {
   const { user } = useAuth();
   const { socket } = useSocket();
   const [messages, setMessages] = useState([]);
@@ -176,8 +176,8 @@ export function ChatWindow({ conversation }) {
           <MessageCircle size={42} className="accent-icon" />
           <h2>Select a conversation</h2>
           <p className="muted-text">
-            Pick an existing chat on the left or go to <strong>Find Users</strong> to start a new
-            private conversation.
+            Pick a direct chat or group on the left, click <strong>Find Users</strong> to message
+            someone, or create a <strong>New Group Chat</strong>.
           </p>
         </div>
       </section>
@@ -208,10 +208,22 @@ export function ChatWindow({ conversation }) {
                 ? conversation.other_user_is_online
                   ? 'Online'
                   : `Offline · Last seen ${formatMessageTime(conversation.other_user_last_seen)}`
-                : `${conversation.member_count} members`}
+                : `${conversation.member_count} members · ${
+                    conversation.my_role === 'admin' ? 'Admin' : 'Member'
+                  }`}
             </p>
           </div>
         </div>
+
+        {!isDirect && (
+          <button
+            className="btn-secondary"
+            onClick={() => onOpenGroupInfo?.(conversation.id)}
+          >
+            <Info size={16} />
+            <span>Group Info</span>
+          </button>
+        )}
       </header>
 
       <div className="message-list" ref={listRef}>

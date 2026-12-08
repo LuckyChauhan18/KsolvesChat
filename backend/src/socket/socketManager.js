@@ -49,8 +49,20 @@ function initSocket(httpServer) {
   io.on('connection', async (socket) => {
     const userId = socket.user.id;
 
-    // Personal room for 1-to-1 notifications, conversation updates, and message delivery
+    // 1. Personal room for 1-to-1 notifications, conversation updates, and direct messages
     socket.join(`user:${userId}`);
+
+    // 2. Join Socket.IO rooms for all group conversations this user belongs to
+    const groupRows = await db.query(
+      `SELECT c.id
+       FROM conversations c
+       INNER JOIN conversation_participants cp ON cp.conversation_id = c.id
+       WHERE cp.user_id = $1 AND c.type = 'group'`,
+      [userId]
+    );
+    for (const row of groupRows.rows) {
+      socket.join(`group:${row.id}`);
+    }
 
     if (!userSockets.has(userId)) {
       userSockets.set(userId, new Set());
@@ -100,14 +112,23 @@ function initSocket(httpServer) {
       const membership = await isConversationParticipant(convId, userId);
       if (!membership) return;
 
-      const participantIds = await getConversationParticipantIds(convId);
-      for (const pid of participantIds) {
-        if (pid !== userId) {
-          io.to(`user:${pid}`).emit('user_typing', {
-            conversationId: convId,
-            userId,
-            userName: socket.user.name,
-          });
+      const convRes = await db.query('SELECT type FROM conversations WHERE id = $1', [convId]);
+      if (convRes.rows[0]?.type === 'group') {
+        socket.to(`group:${convId}`).emit('user_typing', {
+          conversationId: convId,
+          userId,
+          userName: socket.user.name,
+        });
+      } else {
+        const participantIds = await getConversationParticipantIds(convId);
+        for (const pid of participantIds) {
+          if (pid !== userId) {
+            io.to(`user:${pid}`).emit('user_typing', {
+              conversationId: convId,
+              userId,
+              userName: socket.user.name,
+            });
+          }
         }
       }
     });
@@ -118,13 +139,21 @@ function initSocket(httpServer) {
       const membership = await isConversationParticipant(convId, userId);
       if (!membership) return;
 
-      const participantIds = await getConversationParticipantIds(convId);
-      for (const pid of participantIds) {
-        if (pid !== userId) {
-          io.to(`user:${pid}`).emit('user_stop_typing', {
-            conversationId: convId,
-            userId,
-          });
+      const convRes = await db.query('SELECT type FROM conversations WHERE id = $1', [convId]);
+      if (convRes.rows[0]?.type === 'group') {
+        socket.to(`group:${convId}`).emit('user_stop_typing', {
+          conversationId: convId,
+          userId,
+        });
+      } else {
+        const participantIds = await getConversationParticipantIds(convId);
+        for (const pid of participantIds) {
+          if (pid !== userId) {
+            io.to(`user:${pid}`).emit('user_stop_typing', {
+              conversationId: convId,
+              userId,
+            });
+          }
         }
       }
     });
