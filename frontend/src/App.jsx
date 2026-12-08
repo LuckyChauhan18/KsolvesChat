@@ -1,4 +1,5 @@
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { SocketProvider } from './context/SocketContext';
 import { AuthPage } from './pages/AuthPage';
 import { DashboardPage } from './pages/DashboardPage';
 
@@ -14,7 +15,13 @@ function AppContent() {
     );
   }
 
-  return user ? <DashboardPage /> : <AuthPage />;
+  return user ? (
+    <SocketProvider>
+      <DashboardPage />
+    </SocketProvider>
+  ) : (
+    <AuthPage />
+  );
 }
 
 export default function App() {
@@ -24,4 +31,3 @@ export default function App() {
     </AuthProvider>
   );
 }
-
