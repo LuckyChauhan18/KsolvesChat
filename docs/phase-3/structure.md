@@ -9,10 +9,11 @@ Phase 3 completes **KsolvesChat** by adding **multi-user Group Chats**, **Socket
 
 ```text
 KsolvesChat/
+├── docker-compose.yml                        # PostgreSQL 16 container config for Docker Desktop
 ├── README.md                                 # Full setup, architecture, and run guide
 ├── scripts/
-│   ├── start-postgres.ps1                    # Helper script to start local PostgreSQL 17
-│   └── stop-postgres.ps1                     # Helper script to stop local PostgreSQL 17
+│   ├── start-postgres.ps1                    # Helper script to start Docker PostgreSQL container
+│   └── stop-postgres.ps1                     # Helper script to stop Docker PostgreSQL container
 ├── backend/
 │   ├── src/
 │   │   ├── app.js                            # Mounted /api/groups routes
@@ -65,3 +66,4 @@ KsolvesChat/
 - **On Group Create / Add Member**: Backend runs `io.in('user:' + uid).socketsJoin('group:' + groupId)` so even already-open browser tabs immediately join the room without reconnecting.
 - **On Member Remove / Leave**: Backend runs `io.in('user:' + uid).socketsLeave('group:' + groupId)` so the removed user stops receiving future group events immediately.
 - **On Group Message / Typing**: Backend emits `new_message` to `io.to('group:' + conversationId)` and typing events via `socket.to('group:' + conversationId)`.
+

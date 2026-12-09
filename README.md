@@ -25,29 +25,31 @@ This assignment is structured and committed across **3 progressive phases**, wit
 
 - **Frontend:** React 18, Vite, `socket.io-client`, `lucide-react`
 - **Backend:** Node.js, Express.js, Socket.IO, `bcryptjs`, `jsonwebtoken`
-- **Database:** Local PostgreSQL 17 (`pg` connection pool)
+- **Database:** PostgreSQL 16 via **Docker Desktop** (`docker-compose.yml`, `pg` connection pool)
 
 ---
 
 ## Local Setup & Run Instructions
 
-### 1. Ensure Local PostgreSQL Is Running
-Local PostgreSQL 17 is configured at `C:\Users\Lucky\PostgreSQL\data` on port `5432` (user: `postgres`, password: `postgres`).
+### 1. Start PostgreSQL via Docker Desktop
+Make sure **Docker Desktop** is open and running, then start the `ksolves-chat-postgres` container (port `5432`, user `postgres`, password `postgres`, database `ksolves_chat`, persisted in Docker volume `ksolves_pgdata`):
 
 ```powershell
-# Start local PostgreSQL if not already running:
-.\scripts\start-postgres.ps1
+# Start PostgreSQL container
+docker compose up -d
+# (or run: .\scripts\start-postgres.ps1)
 
-# Stop local PostgreSQL when needed:
-.\scripts\stop-postgres.ps1
+# Stop PostgreSQL container when needed (data stays persisted in Docker volume)
+docker compose stop
+# (or run: .\scripts\stop-postgres.ps1)
 ```
 
 ### 2. Backend Setup & Run
 ```powershell
 cd backend
-copy .env.example .env   # Already configured for local PostgreSQL
+copy .env.example .env   # Configured for localhost:5432 PostgreSQL container
 npm install
-npm run db:init          # Creates ksolves_chat DB & tables if not present
+npm run db:init          # Ensures ksolves_chat DB & tables exist
 npm run dev              # Starts backend at http://localhost:5000
 ```
 

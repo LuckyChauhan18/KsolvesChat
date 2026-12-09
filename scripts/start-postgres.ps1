@@ -1,11 +1,8 @@
-$pgBin = "C:\Users\Lucky\PostgreSQL\pgsql\bin"
-$pgData = "C:\Users\Lucky\PostgreSQL\data"
-$pgLog = "C:\Users\Lucky\PostgreSQL\postgres.log"
-
-if (-not (Test-Path "$pgBin\pg_ctl.exe")) {
-  Write-Error "PostgreSQL binaries not found at $pgBin"
+docker compose up -d
+if ($LASTEXITCODE -ne 0) {
+  Write-Error "Failed to start PostgreSQL container. Make sure Docker Desktop is running."
   exit 1
 }
 
-& "$pgBin\pg_ctl.exe" -D $pgData -l $pgLog start
-& "$pgBin\pg_isready.exe" -h localhost -p 5432
+Write-Host "Waiting for PostgreSQL container (ksolves-chat-postgres) to be ready..."
+docker exec ksolves-chat-postgres pg_isready -U postgres -d ksolves_chat
